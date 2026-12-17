@@ -142,6 +142,10 @@
       last = p;
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { c.addEventListener(ev, function () { drawing = false; }); });
+    // 手機上手指在簽名框裡移動時，不要讓畫面跟著捲動（iPhone 只看 touch 事件）
+    ['touchstart', 'touchmove', 'touchend'].forEach(function (ev) {
+      c.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false });
+    });
     var clr = document.querySelector('[data-sigclear="' + id + '"]');
     if (clr) clr.onclick = function () { g.clearRect(0, 0, c.width, c.height); c._dirty = false; };
   }
