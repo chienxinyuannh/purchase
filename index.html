@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f6f8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="請購">
+<title>芊馨園 請購暨採購</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="purchase.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo"><img src="logo.png" alt="芊馨園護理之家"></span><b>請購暨採購</b></div>
+  <div class="who" id="who"></div>
+</header>
+<main id="app"><div class="center muted">載入中…</div></main>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="sheet" id="modalBody"></div></div>
+<div id="viewer" class="viewer hidden"><img id="viewerImg" alt=""></div>
+<div id="print" class="print hidden"></div>
+<div id="toast" class="toast hidden"></div>
+<div id="busy" class="busy hidden"><div class="spinner"></div><div id="busyText" class="busytext"></div></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
