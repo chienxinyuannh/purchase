@@ -7,7 +7,7 @@
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
     del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
   };
-  var APP_VERSION = '2026-12-18-3';   // 要和後端 Code.gs 的 VERSION 一樣
+  var APP_VERSION = '2026-12-18-4';   // 要和後端 Code.gs 的 VERSION 一樣
   var K_TOKEN = 'pr_token', K_DATA = 'pr_data';
 
   var S = {
@@ -885,7 +885,7 @@
   // ===== 列印（比照紙本請購暨採購紀錄表） =====
   function printReq(id) {
     api('getPrint', { id: id }, false, '準備列印…').then(function (p) {
-      $print.innerHTML = printHtml(p.req, p.signs) +
+      $print.innerHTML = printHtml(p.req, p.signs, p.photos || {}) +
         '<div class="pbar noprint"><button class="btn" id="pClose">關閉</button><button class="btn primary" id="pGo">列印／存成 PDF</button></div>';
       $print.className = 'print';
       document.body.classList.add('printing');
@@ -899,7 +899,7 @@
     }, function () {});
   }
 
-  function printHtml(t, sg) {
+  function printHtml(t, sg, ph) {
     var c = C();
     function box(on) { return on ? '☑' : '☐'; }
     function row(label, v) { return '<tr><th>' + label + '</th><td>' + esc(v == null ? '' : v) + '</td></tr>'; }
@@ -909,6 +909,13 @@
       return '<div class="psign"><div class="pimg">' + (s.img ? '<img src="' + s.img + '">' : '') + '</div>' +
         '<div class="pby">' + esc(s.by) + '　' + esc(s.decision) + '　' + roc(s.at) + '</div>' +
         (s.comment ? '<div class="pcm">意見：' + esc(s.comment) + '</div>' : '') + '</div>';
+    }
+    // 左邊照片、右邊簽名
+    function photoRow(title, list, signTitle, step) {
+      list = list || [];
+      return '<div class="prow"><div class="pphotos"><div class="pst">' + title + '</div><div class="pimgs n' + Math.min(list.length, 4) + '">' +
+        (list.length ? list.map(function (src) { return '<img src="' + src + '">'; }).join('') : '<span class="muted small">（沒有照片）</span>') +
+        '</div></div><div><div class="pst">' + signTitle + '</div>' + sign(step) + '</div></div>';
     }
     var ps = t.purposes ? t.purposes.split('、') : [];
     var h = '<div class="paper">' +
@@ -958,8 +965,8 @@
         row('買受人統一編號', t.invBuyerId) + '</table>' +
         '<table class="pt">' + row('核准金額', money(t.approvedAmount)) + row('實際購買金額', money(t.buyTotal)) +
         row('金額差異', money(Number(t.buyTotal) - Number(t.approvedAmount))) + row('差異原因', t.diffReason) + '</table>' +
-        '<div class="psigns"><div><div class="pst">行政組承辦人簽章</div>' + sign('採購承辦') + '</div>' +
-        '<div><div class="pst">請購人驗收</div>' + sign('驗收') + '</div></div>';
+        photoRow('發票／收據照片', ph.invoice, '行政組承辦人簽章', '採購承辦') +
+        photoRow('驗收照片', ph.check, '請購人驗收簽名', '驗收');
     }
     h += '<div class="pfoot">本單由芊馨園請購暨採購系統產生　列印時間 ' + esc(new Date().toLocaleString('zh-TW')) + '</div></div>';
     return h;

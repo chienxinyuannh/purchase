@@ -36,16 +36,24 @@ canvas.sig { display: block; width: 100%; height: 150px; background: #fff; borde
 .print { position: fixed; inset: 0; z-index: 60; background: #e9eef1; overflow: auto; padding: 12px 8px 80px; }
 .pbar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 10px 12px; background: #fff; border-top: 1px solid var(--line); }
 .pbar .btn { flex: 1; }
-.paper { background: #fff; max-width: 800px; margin: 0 auto; padding: 24px 28px; color: #000; font-size: 13px; line-height: 1.45; }
+.paper { background: #fff; max-width: 800px; margin: 0 auto; padding: 24px 28px; color: #000; font-size: 13px; line-height: 1.45; box-sizing: border-box; }
+.paper * { box-sizing: border-box; }
 .paper h1 { font-size: 19px; text-align: center; margin: 0 0 6px; }
 .paper h2 { font-size: 14px; margin: 14px 0 6px; padding: 3px 6px; background: #e8eef2; }
 .pmeta { text-align: center; font-size: 12px; margin-bottom: 4px; }
 .pline { margin: 6px 0; }
-table.pt { width: 100%; border-collapse: collapse; margin: 4px 0; }
-table.pt th, table.pt td { border: 1px solid #555; padding: 3px 6px; text-align: left; vertical-align: top; white-space: pre-wrap; }
+table.pt { width: 100%; border-collapse: collapse; margin: 4px 0; table-layout: fixed; }
+table.pt th, table.pt td { border: 1px solid #555; padding: 3px 6px; text-align: left; vertical-align: top; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
 table.pt th { width: 32%; font-weight: normal; background: #f5f5f5; }
 .psigns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0; }
-.psigns > div { border: 1px solid #555; padding: 4px 6px; }
+.psigns > div { border: 1px solid #555; padding: 4px 6px; min-width: 0; }
+/* 照片＋簽名：左邊照片佔 2/3，右邊簽名 */
+.prow { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin: 6px 0; break-inside: avoid; page-break-inside: avoid; }
+.prow > div { border: 1px solid #555; padding: 4px 6px; min-width: 0; }
+.pimgs { display: grid; gap: 4px; margin-top: 4px; }
+.pimgs.n2, .pimgs.n3, .pimgs.n4 { grid-template-columns: 1fr 1fr; }
+.pimgs img { width: 100%; height: 150px; object-fit: contain; background: #fafafa; }
+.pimgs.n1 img { height: 220px; }
 .pst { font-size: 12px; font-weight: 600; }
 .psign .pimg { height: 52px; }
 .psign .pimg img { height: 52px; }
@@ -56,8 +64,11 @@ table.pt th { width: 32%; font-weight: normal; background: #f5f5f5; }
   @page { size: A4; margin: 12mm; }
   body.printing > *:not(.print) { display: none !important; }
   body.printing { background: #fff; }
-  .print { position: static; padding: 0; background: #fff; overflow: visible; }
+  html, body { width: 100%; min-width: 0; }
+  .print { position: static; padding: 0; background: #fff; overflow: visible; width: 100%; }
   .noprint { display: none !important; }
-  .paper { max-width: none; padding: 0; }
+  /* 左右各留 1.5mm，表格外框才不會壓到列印邊界被切掉 */
+  .paper { max-width: none; width: 100%; padding: 0 1.5mm; }
+  .prow { break-inside: avoid; }
   .psigns > div, table.pt tr { break-inside: avoid; }
 }
