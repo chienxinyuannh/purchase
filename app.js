@@ -101,6 +101,8 @@
   function isFinal(st) { return ['已結案', '已送總部', '不同意', '逾期未補件', '已撤回'].indexOf(st) >= 0; }
   function isBoss() { return role() !== '一般'; }
   function actionsOf(t) { return (t.actions || []).filter(function (k) { return k !== 'addPhotos' && k !== 'cancelReq'; }); }
+  function skipText(t) { return (t.reviewSkip || '行政組或主任請購') + '，免初審，直接比價'; }
+  function amtText(t) { var a = amountOf(t); return a === '' || a == null ? '金額待比價' : money(a); }
   function amountOf(t) { return t.reapprove === 'Y' ? t.buyTotal : (t.approvedAmount || t.estTotal); }
 
   function openModal(html) { $mbody.innerHTML = html; $modal.className = 'modal'; }
@@ -300,7 +302,7 @@
       ' <span class="tag s-' + esc(t.status) + '">' + esc(t.status) + '</span>' +
       (t.urgency === '急件' && !isFinal(t.status) ? '<span class="tag u-急件">急件</span>' : '') +
       (t.reapprove === 'Y' ? '<span class="tag late">重新核示</span>' : '') + '</h3>' +
-      '<div class="meta">' + esc(t.qty) + ' ' + esc(t.qtyUnit) + '　' + money(amountOf(t)) + '　' + esc(typeShort(t)) + '</div>' +
+      '<div class="meta">' + esc(t.qty) + ' ' + esc(t.qtyUnit) + '　' + amtText(t) + '　' + esc(typeShort(t)) + '</div>' +
       '<div class="meta">' + esc(t.requesterName) + '（' + esc(t.unit) + '）' + md(t.reqDate) + ' 請購</div>' + due +
       (acts.length ? '<div class="meta act">' + acts.map(function (k) {
         return k === 'called' ? '待電話通知：' + esc(t.callNeed) : ACT_LABEL[k];
@@ -401,9 +403,15 @@
         '<div class="grid2"><div>' + fld('spec', '品牌／型號') + '</div><div>' + fld('packSpec', '規格／包裝規格') + '</div></div>' +
         fld('location', '使用／存放地點');
     }
-    h += '<div class="grid2 g3"><div>' + fld('qty', '數量', { num: true }) + '</div><div>' + fld('qtyUnit', '單位', { ph: '盒、台、個' }) + '</div><div>' +
-      fld('estPrice', '預估單價（元）', { num: true }) + '</div></div>' +
-      '<div class="total">預估總金額：<b id="estTotal">' + (estTotal() ? money(estTotal()) : '－') + '</b>　<span class="muted small" id="estLevel">' + levelText(estTotal()) + '</span></div>';
+    if (f.type === 'B') {
+      // 既有耗材不用填金額，由行政組長比價決定
+      h += '<div class="grid2"><div>' + fld('qty', '數量', { num: true }) + '</div><div>' + fld('qtyUnit', '單位', { ph: '盒、包、箱' }) + '</div></div>' +
+        '<div class="hint">既有耗材不用填金額，由行政組長比價後決定。</div>';
+    } else {
+      h += '<div class="grid2 g3"><div>' + fld('qty', '數量', { num: true }) + '</div><div>' + fld('qtyUnit', '單位', { ph: '盒、台、個' }) + '</div><div>' +
+        fld('estPrice', '預估單價（元）', { num: true }) + '</div></div>' +
+        '<div class="total">預估總金額：<b id="estTotal">' + (estTotal() ? money(estTotal()) : '－') + '</b>　<span class="muted small" id="estLevel">' + levelText(estTotal()) + '</span></div>';
+    }
 
     if (f.type === 'C') {
       h += '<label>請購用途（可複選）<span class="req">*</span></label><div class="choices">' + c.purposes.map(function (p) {
@@ -461,7 +469,7 @@
       el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', function () {
         f[k] = el.value;
         if (k === 'category') render();
-        if (k === 'qty' || k === 'estPrice') {
+        if ((k === 'qty' || k === 'estPrice') && document.getElementById('estTotal')) {
           document.getElementById('estTotal').textContent = estTotal() ? money(estTotal()) : '－';
           document.getElementById('estLevel').textContent = levelText(estTotal());
         }
@@ -513,8 +521,8 @@
   function viewDone() {
     var t = byId(S.doneId);
     return '<div class="done-box"><div class="big">已送出 ' + esc(S.doneId) + '</div>' +
-      (t ? '<p>' + esc(t.item) + '　' + money(t.estTotal) + '<br>目前：<b>' + esc(t.status) + '</b>' +
-        (t.status === '待初審' ? '（' + esc(t.reviewRole) + '）' : '') + '</p>' : '') +
+      (t ? '<p>' + esc(t.item) + '　' + amtText(t) + '<br>目前：<b>' + esc(t.status) + '</b>' +
+        (t.status === '待初審' ? '（' + esc(t.reviewRole) + '）' : t.reviewSkip ? '（' + esc(skipText(t)) + '）' : '') + '</p>' : '') +
       '<p class="muted small">審核結果會由行政組打電話通知你；也可以在「我的請購」查看進度。</p>' +
       '<button class="btn primary" id="again">再請購一筆</button></div>';
   }
@@ -562,7 +570,7 @@
       kv('申請原因', t.reason) + kv('團隊討論', t.discussed === 'Y' ? '是。' + t.discussion : '') + kv('預期效益', t.benefit) +
       '</dl>';
 
-    var rv = kv('初審', t.reviewBy ? t.reviewBy + '　' + t.reviewResult + '　' + mdt(t.reviewAt) + (t.reviewComment ? '\n' + t.reviewComment : '') : (t.reviewRole ? '' : '行政組（主任）請購，免初審')) +
+    var rv = kv('初審', t.reviewBy ? t.reviewBy + '　' + t.reviewResult + '　' + mdt(t.reviewAt) + (t.reviewComment ? '\n' + t.reviewComment : '') : (t.reviewRole ? '' : skipText(t))) +
       kv('比價金額', money(t.quoteAmount)) + kv('廠商', t.quoteVendor) + kv('比價結果', t.quoteResult) + kv('評估意見', t.quoteOpinion) +
       kv('比價', t.quoteBy ? t.quoteBy + '　' + t.quoteDecision + '　' + mdt(t.quoteAt) : '') +
       kv('主任核示', t.dirBy ? t.dirBy + '　' + t.dirResult + '　' + mdt(t.dirAt) + (t.dirComment ? '\n' + t.dirComment : '') : '') +
@@ -910,7 +918,7 @@
       h += row('請購項目分類', t.category + (t.categoryOther ? '：' + t.categoryOther : '')) + row('項目名稱', t.item) +
         row('品牌／型號', t.spec) + row('規格／包裝規格', t.packSpec) + row('使用／存放地點', t.location);
     }
-    h += row('請購數量', t.qty + ' ' + t.qtyUnit) + row('預估單價', money(t.estPrice)) + row('預估總金額', money(t.estTotal)) + '</table>';
+    h += row('請購數量', t.qty + ' ' + t.qtyUnit) + (t.type === 'B' ? row('預估金額', '既有耗材免填，依比價金額') : row('預估單價', money(t.estPrice)) + row('預估總金額', money(t.estTotal))) + '</table>';
     if (t.type === 'C') {
       h += '<div class="pline">請購用途：' + c.purposes.map(function (p) { return box(ps.indexOf(p) >= 0) + ' ' + p; }).join('　') +
         (t.purposeOther ? '（' + esc(t.purposeOther) + '）' : '') + '</div>' +
@@ -921,7 +929,7 @@
     h += '<div class="psigns"><div><div class="pst">請購人簽章</div>' + sign('請購人') + '</div></div>' +
       '<h2>第三部分　主管核示及採購評估</h2>' +
       '<div class="psigns">' +
-      '<div><div class="pst">一、初審' + (t.reviewRole ? '（' + esc(t.reviewRole) + '）' : '（行政組請購，免初審）') + '</div>' + sign('初審') + '</div>' +
+      '<div><div class="pst">一、初審' + (t.reviewRole ? '（' + esc(t.reviewRole) + '）' : '（' + esc(skipText(t)) + '）') + '</div>' + sign('初審') + '</div>' +
       '<div><div class="pst">二、行政組長費用評估及比價</div>' + sign('比價') + '</div></div>' +
       '<table class="pt">' + row('比價後採購金額', money(t.quoteAmount)) + row('廠商名稱', t.quoteVendor) +
       row('報價／比價結果', t.quoteResult) + row('評估意見', t.quoteOpinion) + '</table>' +
