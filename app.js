@@ -7,6 +7,7 @@
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
     del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
   };
+  var APP_VERSION = '2026-12-18-3';   // 要和後端 Code.gs 的 VERSION 一樣
   var K_TOKEN = 'pr_token', K_DATA = 'pr_data';
 
   var S = {
@@ -266,6 +267,10 @@
       return '<button data-tab="' + t.k + '" class="' + (S.tab === t.k ? 'on' : '') + '">' + t.label +
         (t.n ? '<span class="n' + (t.alert ? ' alert' : '') + '">' + t.n + '</span>' : '') + '</button>';
     }).join('') + '</div>';
+    if (u.role === '主任' && S.data.version !== APP_VERSION) {
+      html += '<div class="note bad">後端程式還是舊版（' + esc(S.data.version || '沒有版本號') + '），畫面是 ' + APP_VERSION +
+        '。請把新的 Code.gs 貼到 Apps Script，再到「管理部署作業」部署新版本。</div>';
+    }
     if (S.tab === 'todo') html += viewTodo();
     else if (S.tab === 'new') html += S.doneId ? viewDone() : viewForm();
     else if (S.tab === 'mine') html += viewMine();
@@ -631,7 +636,7 @@
       if (!a.fields.buyVendor) a.fields.buyVendor = t.quoteVendor || '';
       if (!a.fields.invBuyerId) a.fields.invBuyerId = C().buyerId;
       if (!a.fields.buyDate) a.fields.buyDate = today();
-      a.hqNo = ''; a.hqDate = today(); a.invPhotos = [];
+      a.hqNo = ''; a.hqDate = today(); a.invPhotos = []; a.chkPhotos = [];
     }
     return a;
   }
@@ -718,6 +723,8 @@
           return '<button type="button" class="choice' + (a.decision === x[0] ? ' on' : '') + '" data-chk="' + x[0] + '">' + x[1] + '</button>';
         }).join('') + '</div>' +
         (a.decision === 'no' ? '<label>哪裡不符<span class="req">*</span></label><textarea id="actComment">' + esc(a.comment) + '</textarea>' : '') +
+        '<label>驗收照片<span class="req">*</span></label>' + photoStrip(a.chkPhotos, 'data-crm', 'chkPhoto', '拍到貨照片') +
+        '<div class="hint">請拍到貨的東西' + (a.decision === 'no' ? '，不符的地方要拍清楚' : '') + '。</div>' +
         '<label>簽名<span class="req">*</span></label>' + signPad('sigAct') +
         '<button class="btn primary block" id="chkGo" style="margin-top:12px">送出驗收</button></div>';
     }
@@ -797,6 +804,9 @@
     var ip = document.getElementById('invPhoto');
     if (ip) ip.onchange = function (e) { addFiles(e.target.files, actOf(t).invPhotos, 5, redraw); e.target.value = ''; };
     all('[data-irm]', $mbody).forEach(function (b) { b.onclick = function () { actOf(t).invPhotos.splice(+b.getAttribute('data-irm'), 1); redraw(); }; });
+    var cp = document.getElementById('chkPhoto');
+    if (cp) cp.onchange = function (e) { addFiles(e.target.files, actOf(t).chkPhotos, 5, redraw); e.target.value = ''; };
+    all('[data-crm]', $mbody).forEach(function (b) { b.onclick = function () { actOf(t).chkPhotos.splice(+b.getAttribute('data-crm'), 1); redraw(); }; });
     all('.actbox .photos img[data-view]', $mbody).forEach(function (im) { im.onclick = function () { viewPhoto(im.src); }; });
     bindSign('sigAct');
 
@@ -837,9 +847,10 @@
       var x = actOf(t);
       if (!x.decision) { toast('請選相符或不符', true); return; }
       if (x.decision === 'no' && !x.comment.trim()) { toast('請寫哪裡不符', true); return; }
+      if (!x.chkPhotos.length) { toast('請拍驗收照片', true); return; }
       var sign = signData('sigAct');
       if (!sign) { toast('請簽名', true); return; }
-      api('checkGoods', { id: t.id, ok: x.decision === 'ok', note: x.comment, sign: sign }, false, '送出中…').then(function (r) {
+      api('checkGoods', { id: t.id, ok: x.decision === 'ok', note: x.comment, sign: sign, photos: x.chkPhotos.map(function (p) { return { dataUrl: p }; }) }, false, '送出中…').then(function (r) {
         delete S.act[t.id]; after(r, x.decision === 'ok' ? '驗收完成，已結案' : '已退回行政組');
       }, function () {});
     };
