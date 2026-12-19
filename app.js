@@ -7,7 +7,7 @@
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
     del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
   };
-  var APP_VERSION = '2026-12-18-4';   // 要和後端 Code.gs 的 VERSION 一樣
+  var APP_VERSION = '2026-12-19-1';   // 要和後端 Code.gs 的 VERSION 一樣
   var K_TOKEN = 'pr_token', K_DATA = 'pr_data';
 
   var S = {
@@ -250,9 +250,9 @@
       { k: 'todo', label: '待我處理', n: nTodo, alert: nTodo > 0 },
       { k: 'new', label: S.editId ? '補件' : '我要請購' },
       { k: 'mine', label: '我的請購', n: mineOpen },
-      { k: 'all', label: '全部' }
+      { k: 'all', label: role() === '副部長' ? '我簽核的' : '全部' }
     ];
-    if (isBoss()) tabs.push({ k: 'stats', label: '統計' });
+    if (isBoss() && role() !== '副部長') tabs.push({ k: 'stats', label: '統計' });   // 副部長只看自己簽核的單，不看統計
     if (role() === '主任') tabs.push({ k: 'users', label: '帳號' });
     return tabs;
   }
